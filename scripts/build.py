@@ -929,9 +929,17 @@ def build(dist: Path) -> None:
     )
     (dist / "robots.txt").write_text(robots, encoding="utf-8")
 
+    # GitHub Pages(브랜치 배포)는 저장소 루트 또는 /docs 만 고를 수 있어,
+    # 같은 결과를 docs/ 에도 복사해 둔다. dist/ 가 원본 빌드 산출물이다.
+    docs = BASE / "docs"
+    if docs.exists():
+        shutil.rmtree(docs)
+    if dist.resolve() != docs.resolve():
+        shutil.copytree(dist, docs)
+
     print(
         f"[build] pages: 1 home + {len(deals)} detail + 5 static + 404 | "
-        f"sitemap {len(urls)} urls | dist -> {dist}"
+        f"sitemap {len(urls)} urls | dist, docs -> {dist}"
     )
 
 

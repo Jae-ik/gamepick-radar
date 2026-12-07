@@ -21,7 +21,8 @@
 │   ├── deals.json                 # 진행 중·예정 (자동 생성)
 │   ├── history.json               # 종료된 배포 기록 (자동 누적)
 │   └── overrides.json             # 검증된 보충 설명 (수동 편집)
-└── dist/                          # 빌드 결과 (GitHub Pages 게시 폴더, calendar.ics 포함)
+├── dist/                          # 빌드 결과 (원본 산출물, calendar.ics 포함)
+└── docs/                          # GitHub Pages 게시용 복사본 (main 브랜치 /docs)
 ```
 
 ## 로컬 실행
@@ -45,7 +46,7 @@ python3 -m http.server 8787 --directory dist   # http://127.0.0.1:8787
 
 ## 배포
 
-`dist/`를 `main` 브랜치에 커밋하고, GitHub Pages의 게시 폴더를 `/dist`로 설정해 게시합니다.
+`build.py`는 `dist/`와 `docs/`에 같은 결과를 만듭니다. `docs/`를 `main` 브랜치에 커밋하고, GitHub Pages의 게시 폴더를 `/docs`로 설정하면 게시됩니다. (브랜치 배포는 `/` 또는 `/docs`만 선택할 수 있습니다.)
 사이트 주소가 바뀌면 `site.config.json`의 `base_url`을 수정한 뒤 다시 빌드하세요.
 
 ## 고지
