@@ -1,0 +1,27 @@
+{
+  "_comment": "자동 수집 데이터에 덧붙이는 검증된 보충 설명입니다. key = '{source}:{pageSlug 또는 appid}'. 여기에 없는 항목은 공식 API가 준 정보만으로 페이지를 만듭니다.",
+  "epic:strange-antiquities-e37660": {
+    "slug": "strange-antiquities",
+    "title_ko": "Strange Antiquities",
+    "summary_ko": "안개 낀 마을 언더미어를 배경으로, 마법 유물을 감별하고 마을 사람들의 의뢰를 해결하는 미스터리 어드벤처입니다. 유물의 정체를 밝혀 마을 사람들을 돕고, 곳곳에 숨은 이상한 비밀을 추적합니다. 공식 소개에 따르면 《Strange Horticulture》의 후속작입니다.",
+    "tags_ko": ["미스터리", "어드벤처", "퍼즐", "추리"],
+    "who_for_ko": "차분한 분위기의 추리·수집형 어드벤처를 좋아한다면 잘 맞습니다. 짧은 세션으로 조금씩 진행하는 플레이에 적합합니다.",
+    "note_ko": "에픽게임즈 스토어에서 기간 내에 받으면 계정에 영구 소장됩니다. 정가 18,400원 상당입니다."
+  },
+  "epic:holidaysale-mysterygame1-2026": {
+    "slug": "epic-mystery-game-holiday-2026-1",
+    "title_ko": "미스터리 게임 (2026 홀리데이 세일 1번째)",
+    "summary_ko": "에픽게임즈가 2026 홀리데이 세일 기간에 공개하는 미스터리 무료 배포입니다. 공개 전까지는 게임명과 정가가 알려지지 않으며, 공식 JSON에도 자리만 잡혀 있습니다. 공개 시각이 되면 이 페이지와 목록이 실제 게임 정보로 갱신됩니다.",
+    "tags_ko": ["미스터리", "예고"],
+    "who_for_ko": "에픽게임즈 무료 배포를 놓치지 않고 챙기려는 분께 유용합니다.",
+    "note_ko": "공개 전에는 게임명·정가·한국어 지원 여부를 확인할 수 없습니다. 확인되지 않은 정보는 게시하지 않습니다."
+  },
+  "steam:3896600": {
+    "slug": "edge-of-memories-legacy-costume-pack",
+    "title_ko": "Edge of Memories - Legacy Costume Pack",
+    "summary_ko": "《Edge of Memories》의 코스튬 DLC입니다. 공식 스토어 설명에 따르면 Ysoris와 Nekaroo를 《Edge of Eternity》 시절 모습으로 되돌리는 의상 팩입니다. 본편이 있어야 사용할 수 있습니다.",
+    "tags_ko": ["DLC", "코스튬", "RPG"],
+    "who_for_ko": "《Edge of Memories》를 이미 가지고 있거나 앞으로 즐길 예정이라면 무료일 때 챙겨 두기 좋습니다.",
+    "note_ko": "스팀 공식 페이지 기준으로 본편(《Edge of Memories》)이 필요합니다. 무료 소장 프로모션 기간 중에 받은 게임에는 스팀 트레이딩 카드가 지급되지 않는다고 공식 페이지에 안내되어 있습니다."
+  }
+}

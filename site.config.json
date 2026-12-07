@@ -1,0 +1,16 @@
+{
+  "site_name": "겜픽 레이더",
+  "site_name_en": "GamePick Radar",
+  "tagline": "지금 무료로 받을 수 있는 게임과 공식 이벤트를 한국시간(KST) 기준으로 정리합니다.",
+  "description": "에픽게임즈·스팀 공식 데이터를 매일 확인해 지금 무료로 받을 수 있는 게임, 다음 무료 배포 예고, 종료된 배포 기록을 한국시간(KST)으로 정리하는 무료 게임 트래커입니다.",
+  "base_url": "https://jae-ik.github.io/gamepick-radar",
+  "contact_email": "kimji0129s@gmail.com",
+  "github_repo": "https://github.com/Jae-ik/gamepick-radar",
+  "locale": "ko_KR",
+  "timezone": "Asia/Seoul",
+  "update_schedule_kst": ["09:00", "15:00", "21:00"],
+  "ads": {
+    "adsense_client": "",
+    "enabled": false
+  }
+}

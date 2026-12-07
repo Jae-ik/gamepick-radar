@@ -1,0 +1,810 @@
+#!/usr/bin/env python3
+"""겜픽 레이더 - 정적 사이트 빌더.
+
+data/deals.json(진행 중·예정)과 data/history.json(종료 기록)을 읽어
+templates/ + static/ 로 dist/ 를 만든다. 외부 패키지 없이 표준 라이브러리만 쓴다.
+
+사용법:
+    python3 scripts/build.py [--dist dist]
+"""
+from __future__ import annotations
+
+import argparse
+import html
+import json
+import re
+import shutil
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+BASE = Path(__file__).resolve().parent.parent
+TEMPLATES = BASE / "templates"
+STATIC = BASE / "static"
+DATA = BASE / "data"
+KST = timezone(timedelta(hours=9))
+
+WEEKDAYS = ["월", "화", "수", "목", "금", "토", "일"]
+
+
+# --------------------------------------------------------------------------- #
+# basic helpers
+# --------------------------------------------------------------------------- #
+def load_json(path: Path, default):
+    if not path.exists():
+        return default
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def esc(value) -> str:
+    return html.escape(str(value if value is not None else ""), quote=True)
+
+
+def parse_dt(value: str | None) -> datetime | None:
+    if not value:
+        return None
+    try:
+        dt = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    return dt.astimezone(KST)
+
+
+def fmt_dt(value: str | None, year: bool = False) -> str:
+    dt = parse_dt(value)
+    if not dt:
+        return "미확인"
+    label = f"{dt.month}월 {dt.day}일 ({WEEKDAYS[dt.weekday()]}) {dt.hour:02d}:{dt.minute:02d}"
+    if year:
+        label = f"{dt.year}년 " + label
+    return label
+
+
+def fmt_full(value: str | None) -> str:
+    dt = parse_dt(value)
+    if not dt:
+        return "미확인"
+    return f"{dt.year}년 {dt.month}월 {dt.day}일 {dt.hour:02d}:{dt.minute:02d} (KST)"
+
+
+def won(value) -> str:
+    if not isinstance(value, (int, float)) or value <= 0:
+        return ""
+    return f"₩{int(value):,}"
+
+
+def remaining_text(end_value: str | None) -> str:
+    end = parse_dt(end_value)
+    if not end:
+        return "기간 확인"
+    now = datetime.now(KST)
+    diff = int((end - now).total_seconds())
+    if diff <= 0:
+        return "종료됨"
+    days, hours = diff // 86400, (diff % 86400) // 3600
+    minutes = (diff % 3600) // 60
+    if days:
+        return f"{days}일 {hours}시간 남음"
+    if hours:
+        return f"{hours}시간 {minutes}분 남음"
+    return f"{minutes}분 남음"
+
+
+STORE_LABEL = {"epic": "에픽게임즈", "steam": "스팀"}
+STORE_CLASS = {"epic": "is-epic", "steam": "is-steam"}
+KIND_LABEL = {"game": "게임", "dlc": "DLC", "mystery": "미스터리 예고"}
+
+
+def status_badge(deal: dict) -> str:
+    if deal["status"] == "upcoming":
+        return '<span class="badge is-upcoming">예정</span>'
+    return '<span class="badge is-free">무료</span>'
+
+
+def store_badge(deal: dict) -> str:
+    cls = STORE_CLASS.get(deal["source"], "")
+    return f'<span class="badge {cls}">{esc(STORE_LABEL.get(deal["source"], deal["store_name"]))}</span>'
+
+
+def kind_badge(deal: dict) -> str:
+    kind = deal.get("kind", "game")
+    if kind == "dlc":
+        return f'<span class="badge is-dlc">{KIND_LABEL["dlc"]}</span>'
+    if kind == "mystery":
+        return f'<span class="badge">{KIND_LABEL["mystery"]}</span>'
+    return ""
+
+
+def korean_label(deal: dict) -> str:
+    kor = deal.get("korean_support")
+    if not kor:
+        return "미확인"
+    parts = []
+    if kor.get("interface"):
+        parts.append("인터페이스")
+    if kor.get("subtitle"):
+        parts.append("자막")
+    if kor.get("voice"):
+        parts.append("음성")
+    return ("한국어 " + "·".join(parts)) if parts else "지원 안 함"
+
+
+def period_text(deal: dict) -> str:
+    start, end = deal.get("start_kst"), deal.get("end_kst")
+    if start:
+        return f"{fmt_dt(start)} ~ {fmt_dt(end)}"
+    return f"{fmt_dt(end)}까지"
+
+
+def card_summary(deal: dict) -> str:
+    text = deal.get("summary_ko")
+    if not text:
+        desc = (deal.get("official_description") or "").strip()
+        if desc and desc.lower() != (deal.get("title_original") or "").lower():
+            text = desc
+        else:
+            text = (
+                "공식 스토어에서 확인한 무료 배포입니다. "
+                f"{period_text(deal)} 사이에 받으면 계정에 남습니다."
+            )
+    return text
+
+
+def search_haystack(deal: dict) -> str:
+    parts = [
+        deal.get("title", ""),
+        deal.get("title_original", ""),
+        deal.get("store_name", ""),
+        STORE_LABEL.get(deal["source"], ""),
+        KIND_LABEL.get(deal.get("kind", "game"), ""),
+        " ".join(deal.get("tags_ko") or []),
+        deal.get("publisher") or "",
+        deal.get("developer") or "",
+        deal.get("summary_ko") or "",
+    ]
+    return re.sub(r"\s+", " ", " ".join(p for p in parts if p)).strip()
+
+
+# --------------------------------------------------------------------------- #
+# fragments
+# --------------------------------------------------------------------------- #
+def deal_card(deal: dict, prefix: str) -> str:
+    art_class = "is-epic" if deal["source"] == "epic" else "is-steam"
+    initials = re.sub(r"[^A-Za-z가-힣0-9 ]", "", deal["title"]).strip()[:2].upper() or "GR"
+    flag = (
+        '<span class="art-flag is-upcoming">예정</span>'
+        if deal["status"] == "upcoming"
+        else '<span class="art-flag">무료</span>'
+    )
+    price = won(deal.get("price_krw"))
+    price_html = f'<span>정가 <s class="was">{esc(price)}</s></span>' if price else "<span>정가 미정</span>"
+    start_note = (
+        f"시작 {fmt_dt(deal['start_kst'])} · {fmt_dt(deal.get('end_kst'))} 마감"
+        if deal.get("start_kst")
+        else f"{fmt_dt(deal.get('end_kst'))} 마감"
+    )
+    detail_url = f"{prefix}games/{deal['slug']}.html"
+    return f"""      <article class="deal-card" data-card data-store="{esc(deal['source'])}" data-status="{esc(deal['status'])}" data-search="{esc(search_haystack(deal))}">
+        <div class="deal-art {art_class}" aria-hidden="true">
+          <span class="art-flag{' is-upcoming' if deal['status'] == 'upcoming' else ''}">{'예정' if deal['status'] == 'upcoming' else '무료'}</span>
+          <span class="art-mark">{esc(initials)}</span>
+          <span class="art-store">{esc(STORE_LABEL.get(deal['source'], ''))}</span>
+        </div>
+        <div class="deal-body">
+          <div class="badges">
+            {store_badge(deal)}
+            {kind_badge(deal)}
+            {status_badge(deal)}
+          </div>
+          <h3><a href="{detail_url}">{esc(deal['title'])}</a></h3>
+          <p class="deal-summary">{esc(card_summary(deal))[:180]}</p>
+          <div class="deal-facts">
+            {price_html}
+            <span>{esc(start_note)} · {esc(fmt_dt(deal.get('end_kst')))} 마감</span>
+          </div>
+          <div class="deal-foot">
+            <span class="countdown" data-countdown data-end="{esc(deal.get('end_kst'))}" data-end-label="{esc(fmt_dt(deal.get('end_kst')))}">{esc(remaining_text(deal.get('end_kst')))}</span>
+            <a class="btn btn-primary" href="{esc(deal['official_url'])}" target="_blank" rel="noopener nofollow">공식 페이지 ↗</a>
+          </div>
+        </div>
+      </article>"""
+
+
+def archive_rows(history: list[dict], deals: list[dict] | None = None) -> str:
+    if not history:
+        upcoming_rows = []
+        for deal in (deals or [])[:6]:
+            upcoming_rows.append(
+                '      <div class="related-item">'
+                f'<a href="games/{esc(deal["slug"])}.html">{esc(deal["title"])}</a>'
+                f'<span>{esc(STORE_LABEL.get(deal["source"], ""))} · {esc(fmt_dt(deal.get("end_kst")))} 종료 예정</span>'
+                "</div>"
+            )
+        waiting = (
+            '<div class="related-list">\n' + "\n".join(upcoming_rows) + "\n    </div>"
+            if upcoming_rows
+            else ""
+        )
+        return (
+            '<div class="empty-state"><strong>아직 종료된 배포 기록이 없습니다.</strong>'
+            "2026년 12월 7일부터 공식 데이터를 확인하기 시작했습니다. 아래 배포가 끝나면 이 페이지에 자동으로 기록됩니다.</div>"
+            + waiting
+        )
+    rows = []
+    for deal in history:
+        price = won(deal.get("price_krw")) or "—"
+        rows.append(
+            "        <tr>"
+            f'<td><a href="{esc(deal["official_url"])}" target="_blank" rel="noopener nofollow">{esc(deal["title"])}</a></td>'
+            f"<td>{esc(STORE_LABEL.get(deal['source'], deal.get('store_name', '')))}</td>"
+            f'<td class="num">{esc(fmt_dt(deal.get("end_kst"), year=True))}</td>'
+            f'<td class="num">{esc(price)}</td>'
+            "</tr>"
+        )
+    return (
+        '<table class="archive-table">\n'
+        "      <thead><tr><th>게임</th><th>스토어</th><th>종료 시각 (KST)</th><th>당시 정가</th></tr></thead>\n"
+        "      <tbody>\n" + "\n".join(rows) + "\n      </tbody>\n    </table>"
+    )
+
+
+def recent_archive(history: list[dict]) -> str:
+    if not history:
+        return (
+            '<div class="empty-state"><strong>아직 종료된 배포 기록이 없습니다.</strong>'
+            "2026년 12월 7일부터 수집을 시작했습니다. 현재 진행 중인 배포가 끝나면 지난 기록에 자동으로 남습니다.</div>"
+        )
+    items = []
+    for deal in history[:5]:
+        price = won(deal.get("price_krw"))
+        items.append(
+            '      <div class="related-item">'
+            f'<a href="{esc(deal["official_url"])}" target="_blank" rel="noopener nofollow">{esc(deal["title"])}</a>'
+            f'<span>{esc(STORE_LABEL.get(deal["source"], ""))} · {esc(fmt_dt(deal.get("end_kst")))} 종료'
+            + (f" · {esc(price)}" if price else "")
+            + "</span></div>"
+        )
+    return '<div class="related-list">\n' + "\n".join(items) + "\n    </div>"
+
+
+def detail_steps(deal: dict) -> str:
+    if deal["source"] == "epic":
+        steps = [
+            ("에픽게임즈 계정으로 로그인", "웹 브라우저나 에픽게임즈 런처에서 로그인합니다. 계정이 없으면 먼저 만듭니다."),
+            ("공식 스토어 페이지 열기", "아래 “공식 페이지에서 받기” 버튼으로 게임 페이지를 엽니다. 표시된 남은 기간을 확인하세요."),
+            ("0원 확인 후 받기", "가격이 0원으로 표시되면 “받기”를 누릅니다. 결제 정보를 입력하는 화면은 나오지 않습니다."),
+            ("라이브러리에서 확인", "받은 게임은 에픽게임즈 런처의 라이브러리에 남습니다. 기간이 끝난 뒤에도 계속 받을 수 있습니다."),
+        ]
+    else:
+        steps = [
+            ("스팀 계정으로 로그인", "스팀 클라이언트나 웹 스토어에서 로그인합니다."),
+            ("무료 소장 기간 확인", "게임 페이지의 “무료 소장” 안내와 종료 시각을 확인합니다. 무료 주말과는 다릅니다."),
+            ("라이브러리에 추가", "가격이 무료로 표시되면 “라이브러리에 추가” 또는 “설치”를 누릅니다."),
+            ("라이브러리에서 확인", "받은 항목은 스팀 라이브러리에 남습니다. DLC는 본편이 있어야 사용할 수 있습니다."),
+        ]
+    return "\n".join(
+        f"          <li><strong>{esc(title)}</strong>{esc(body)}</li>" for title, body in steps
+    )
+
+
+def detail_notes(deal: dict) -> str:
+    notes: list[str] = []
+    if deal.get("note_ko"):
+        notes.append(deal["note_ko"])
+    if deal["status"] == "upcoming":
+        notes.append(
+            f"아직 받을 수 없습니다. {fmt_dt(deal.get('start_kst'))} 이후에 공식 페이지에서 받을 수 있습니다."
+        )
+    else:
+        notes.append(
+            f"마감은 {fmt_dt(deal.get('end_kst'), year=True)}입니다. 기간이 지나면 정가로 돌아갑니다."
+        )
+    if deal.get("base_game"):
+        base = deal["base_game"]
+        notes.append(
+            f"본편 《{base['name']}》이(가) 있어야 사용할 수 있는 추가 콘텐츠입니다."
+        )
+    if deal.get("korean_support") is not None:
+        notes.append(f"공식 스토어 표기 기준 한국어 지원: {korean_label(deal)}.")
+    if deal["source"] == "epic":
+        if not deal.get("note_ko"):
+            notes.append(
+                "에픽게임즈 스토어의 기간 한정 무료 게임은 기간 안에 받으면 계정에 영구 소장됩니다."
+            )
+        notes.append(
+            "무료 게임은 보통 계정당 1회 제공됩니다. 한국 계정 기준으로 확인한 항목이며, 스토어의 지역 제한이나 계정 상태에 따라 받을 수 없는 경우가 있으니 공식 페이지 안내를 확인하세요."
+        )
+    else:
+        notes.append(
+            "스팀의 무료 소장 프로모션은 기간 안에 라이브러리에 추가하면 계정에 남습니다. 무료 주말은 소장이 아닙니다."
+        )
+    notes.append("가격과 기간은 공식 스토어 화면이 최종 기준입니다. 차이가 있으면 스토어 안내를 따르세요.")
+    return "\n".join(f"        <p>· {esc(n)}</p>" for n in notes)
+
+
+def detail_sources(deal: dict) -> str:
+    rows = [
+        ("데이터 출처", deal.get("source_name") or ("에픽게임즈 스토어" if deal["source"] == "epic" else "스팀 스토어")),
+        ("마지막 확인", fmt_full(deal.get("verified_at"))),
+        ("공식 페이지", f'<a href="{esc(deal["official_url"])}" target="_blank" rel="noopener nofollow">{esc(deal["official_label"])} ↗</a>'),
+        ("게임 유형", KIND_LABEL.get(deal.get("kind", "game"), "게임")),
+    ]
+    if deal.get("publisher"):
+        rows.append(("배급/퍼블리셔", deal["publisher"]))
+    if deal.get("developer") and deal.get("developer") != deal.get("publisher"):
+        rows.append(("개발사", deal["developer"]))
+    return "\n".join(
+        f'          <div><dt>{esc(k)}</dt><dd>{v if k == "공식 페이지" else esc(v)}</dd></div>'
+        for k, v in rows
+    )
+
+
+def detail_facts(deal: dict) -> str:
+    price = won(deal.get("price_krw"))
+    rows = []
+    if deal.get("start_kst"):
+        rows.append(("시작", fmt_dt(deal["start_kst"], year=True)))
+    rows.append(("종료", fmt_dt(deal.get("end_kst"), year=True)))
+    rows.append(("정가", price or "미정"))
+    rows.append(("플랫폼", " · ".join(deal.get("platforms") or ["PC"])))
+    if deal["source"] == "steam":
+        rows.append(("한국어", korean_label(deal)))
+    if deal.get("base_game"):
+        rows.append(("본편 필요", deal["base_game"]["name"]))
+    return "\n".join(
+        f"          <div><dt>{esc(k)}</dt><dd>{esc(v)}</dd></div>" for k, v in rows
+    )
+
+
+def detail_badges(deal: dict) -> str:
+    return " ".join(
+        [store_badge(deal), kind_badge(deal), status_badge(deal)]
+    )
+
+
+def detail_jsonld(cfg: dict, deal: dict, canonical: str) -> dict:
+    offers = {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "KRW",
+        "availability": "https://schema.org/InStock",
+        "url": deal["official_url"],
+    }
+    if deal.get("start_kst"):
+        offers["validFrom"] = deal["start_kst"]
+    if deal.get("end_kst"):
+        offers["priceValidUntil"] = deal["end_kst"]
+    app = {
+        "@type": "SoftwareApplication",
+        "name": deal["title"],
+        "url": canonical,
+        "applicationCategory": "GameApplication",
+        "operatingSystem": ", ".join(deal.get("platforms") or ["PC"]),
+        "inLanguage": "ko",
+        "offers": offers,
+        "description": card_summary(deal)[:300],
+    }
+    if deal.get("publisher"):
+        app["publisher"] = {"@type": "Organization", "name": deal["publisher"]}
+    if deal.get("base_game"):
+        app["isPartOf"] = {"@type": "VideoGame", "name": deal["base_game"]["name"], "url": deal["base_game"]["url"]}
+    return {
+        "@context": "https://schema.org",
+        "@graph": [
+            {
+                "@type": "BreadcrumbList",
+                "itemListElement": [
+                    {"@type": "ListItem", "position": 1, "name": "홈", "item": cfg["base_url"].rstrip("/") + "/"},
+                    {
+                        "@type": "ListItem",
+                        "position": 2,
+                        "name": "지금 무료 게임",
+                        "item": cfg["base_url"].rstrip("/") + "/",
+                    },
+                    {"@type": "ListItem", "position": 3, "name": deal["title"], "item": canonical},
+                ],
+            },
+            app,
+        ],
+    }
+
+
+# --------------------------------------------------------------------------- #
+# page rendering
+# --------------------------------------------------------------------------- #
+def render(template: str, context: dict) -> str:
+    text = (TEMPLATES / template).read_text(encoding="utf-8")
+    for key, value in context.items():
+        text = text.replace("{{" + key + "}}", str(value))
+    leftover = sorted(set(re.findall(r"\{\{([A-Z_]+)\}\}", text)))
+    if leftover:
+        raise SystemExit(f"[error] {template}: 채우지 않은 자리표시자 {leftover}")
+    return text
+
+
+def page_context(base_ctx: dict, path: str) -> dict:
+    depth = path.count("/")
+    ctx = dict(base_ctx)
+    ctx["PREFIX"] = "../" * depth
+    ctx["NAV_HOME"] = ' class="is-active"' if path == "index.html" else ""
+    ctx["NAV_ARCHIVE"] = ' class="is-active"' if path == "archive.html" else ""
+    ctx["NAV_GUIDE"] = ' class="is-active"' if path == "guide.html" else ""
+    ctx["NAV_ABOUT"] = ' class="is-active"' if path in ("about.html", "privacy.html", "contact.html") else ""
+    ctx["NAV_UPCOMING"] = ""
+    return ctx
+
+
+def write_page(dist: Path, path: str, html_text: str) -> None:
+    out = dist / path
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(html_text, encoding="utf-8")
+
+
+def jsonld_script(obj: dict) -> str:
+    payload = json.dumps(obj, ensure_ascii=False).replace("</", "<\\/")
+    return f'<script type="application/ld+json">{payload}</script>'
+
+
+def build(dist: Path) -> None:
+    cfg = load_json(BASE / "site.config.json", {})
+    deals_doc = load_json(DATA / "deals.json", {"deals": [], "sources": [], "generated_at": None})
+    history = load_json(DATA / "history.json", [])
+    deals = deals_doc.get("deals", [])
+    generated_at = deals_doc.get("generated_at")
+    base_url = cfg["base_url"].rstrip("/")
+
+    # 슬러그 중복 방지
+    seen: set[str] = set()
+    for deal in deals:
+        slug = deal.get("slug") or f"{deal['source']}-{deal['key']}"
+        if slug in seen:
+            slug = f"{slug}-{deal['id'].split(':')[-1]}"
+        deal["slug"] = slug
+        seen.add(slug)
+
+    active = [d for d in deals if d["status"] == "active"]
+    upcoming = [d for d in deals if d["status"] == "upcoming"]
+    value_sum = sum(d.get("price_krw") or 0 for d in active)
+
+    year = (parse_dt(generated_at) or datetime.now(KST)).year
+
+    base_ctx = {
+        "SITE_NAME": cfg["site_name"],
+        "SITE_NAME_EN": cfg["site_name_en"],
+        "LOCALE": cfg.get("locale", "ko_KR"),
+        "GITHUB_REPO": cfg["github_repo"],
+        "CONTACT_EMAIL": cfg["contact_email"],
+        "YEAR": year,
+        "GENERATED_AT": fmt_full(generated_at),
+        "SCHEDULE": " · ".join(cfg.get("update_schedule_kst", [])),
+        "ROBOTS": "index,follow,max-image-preview:large",
+        "HEAD_EXTRA": "",
+        "BODY_CLASS": "",
+    }
+
+    if dist.exists():
+        shutil.rmtree(dist)
+    dist.mkdir(parents=True)
+
+    # ---------------------------------------------------------------- home
+    home_ctx = dict(base_ctx)
+    home_ctx.update(
+        {
+            "TITLE": f"{cfg['site_name']} — 지금 무료로 받을 수 있는 게임 (KST 기준)",
+            "DESCRIPTION": cfg["description"],
+            "CANONICAL": base_url + "/",
+            "OG_TYPE": "website",
+            "STAT_ACTIVE": len(active),
+            "STAT_UPCOMING": len(upcoming),
+            "STAT_ALL": len(deals),
+            "STAT_VALUE": f"{value_sum:,}",
+            "ACTIVE_CARDS": "\n".join(deal_card(d, "") for d in active)
+            or '<div class="empty-state"><strong>지금 진행 중인 무료 배포가 없습니다.</strong> 다음 갱신에서 다시 확인합니다. 예정된 배포를 미리 확인해 두세요.</div>',
+            "UPCOMING_CARDS": "\n".join(deal_card(d, "") for d in upcoming)
+            or '<div class="empty-state"><strong>예고된 다음 배포가 없습니다.</strong> 에픽게임즈는 보통 다음 주 무료 게임을 미리 공개합니다. 공개되면 이 목록에 표시됩니다.</div>',
+            "RECENT_ARCHIVE": recent_archive(history),
+            "ARCHIVE_COUNT": len(history),
+            "JSONLD": jsonld_script(
+                {
+                    "@context": "https://schema.org",
+                    "@graph": [
+                        {
+                            "@type": "WebSite",
+                            "name": cfg["site_name"],
+                            "alternateName": cfg["site_name_en"],
+                            "url": base_url + "/",
+                            "inLanguage": "ko",
+                            "description": cfg["description"],
+                            "potentialAction": {
+                                "@type": "SearchAction",
+                                "target": base_url + "/?q={search_term_string}",
+                                "query-input": "required name=search_term_string",
+                            },
+                        },
+                        {
+                            "@type": "ItemList",
+                            "name": "지금 무료로 받을 수 있는 게임",
+                            "numberOfItems": len(deals),
+                            "itemListElement": [
+                                {
+                                    "@type": "ListItem",
+                                    "position": i + 1,
+                                    "url": f"{base_url}/games/{d['slug']}.html",
+                                    "name": d["title"],
+                                }
+                                for i, d in enumerate(active + upcoming)
+                            ],
+                        },
+                    ],
+                }
+            ),
+        }
+    )
+    context = page_context(home_ctx, "index.html")
+    context["CONTENT"] = render("index.html", context)
+    write_page(dist, "index.html", render("base.html", context))
+
+    # ---------------------------------------------------------------- detail
+    for deal in deals:
+        canonical = f"{base_url}/games/{deal['slug']}.html"
+        price = won(deal.get("price_krw"))
+        if deal["status"] == "upcoming":
+            title = f"{deal['title']} 무료 배포 예고 — {fmt_dt(deal.get('start_kst'))} 공개 (KST)"
+            status_label = "곧 무료"
+            aside_note = (
+                "아직 받을 수 없습니다. 시작 시각이 지나면 공식 페이지에서 받을 수 있습니다. "
+                "시작 시각은 한국시간 기준입니다."
+            )
+            crumb_group = "예정된 무료 배포"
+            anchor = "upcoming"
+        else:
+            title = f"{deal['title']} 무료 배포 — {fmt_dt(deal.get('end_kst'))}까지 (KST)"
+            status_label = "지금 무료"
+            aside_note = (
+                "기간 안에 공식 페이지에서 받으면 계정에 남습니다. 마감 시각은 한국시간(KST) 기준입니다."
+            )
+            crumb_group = "진행 중인 무료 배포"
+            anchor = "active"
+
+        summary = deal.get("summary_ko")
+        summary_paras = ""
+        if summary:
+            summary_paras += f"        <p>{esc(summary)}</p>\n"
+        if deal.get("who_for_ko"):
+            summary_paras += f"        <p>{esc(deal['who_for_ko'])}</p>\n"
+        summary_paras += (
+            f"        <p>공식 스토어 데이터 기준 정가는 {esc(price) if price else '미정(공개 전)'}이며, "
+            f"기간은 {esc(period_text(deal))}입니다. 모든 시각은 한국시간(KST)으로 변환해 표시합니다.</p>\n"
+        )
+        tags = ""
+        if deal.get("tags_ko"):
+            tags = '<ul class="tag-row">' + "".join(
+                f"<li>{esc(t)}</li>" for t in deal["tags_ko"]
+            ) + "</ul>"
+
+        desc_text = (summary or card_summary(deal)).strip()
+        description = (
+            f"{deal['title']} 무료 배포. {desc_text[:110]} "
+            f"기간 {period_text(deal)} (KST). 공식 스토어 링크와 받는 방법을 확인하세요."
+        )[:300]
+
+        related = [d for d in deals if d["id"] != deal["id"]][:3]
+        related_html = (
+            "\n".join(
+                '      <div class="related-item">'
+                f'<a href="../games/{d["slug"]}.html">{esc(d["title"])}</a>'
+                f'<span>{esc(STORE_LABEL.get(d["source"], ""))} · '
+                + (f'{esc(fmt_dt(d.get("end_kst")))} 마감' if d["status"] == "active" else f'{esc(fmt_dt(d.get("start_kst")))} 시작')
+                + "</span></div>"
+                for d in related
+            )
+            or '      <div class="related-item"><span>다른 무료 배포가 없습니다.</span><a href="../index.html">전체 목록 →</a></div>'
+        )
+
+        official_desc = deal.get("official_description") or "공식 스토어가 별도의 소개 문구를 제공하지 않았습니다."
+        price_phrase = f"정가 {price}." if price else "정가는 공개 시점에 확정됩니다."
+        if deal["status"] == "upcoming":
+            lead = (
+                f"{deal['store_name']}에서 {fmt_dt(deal.get('start_kst'))}에 공개되는 무료 배포입니다. "
+                f"공개 전에는 받을 수 없습니다. {price_phrase}"
+            )
+        else:
+            lead = (
+                f"{deal['store_name']}에서 {fmt_dt(deal.get('end_kst'))}까지 무료로 받을 수 있습니다. "
+                f"{price_phrase}"
+            )
+        detail_ctx = dict(base_ctx)
+        detail_ctx.update(
+            {
+                "TITLE": title,
+                "H1": deal["title"],
+                "DESCRIPTION": description,
+                "CANONICAL": canonical,
+                "OG_TYPE": "article",
+                "BADGES": detail_badges(deal),
+                "LEAD": lead,
+                "SUMMARY_PARAS": summary_paras,
+                "TAGS": tags,
+                "HOW_INTRO": (
+                    "아래 순서대로 진행하면 됩니다. 버튼을 누르면 공식 스토어 페이지가 새 창으로 열립니다."
+                    if deal["status"] == "active"
+                    else "시작 시각이 지나면 아래 순서대로 받을 수 있습니다. 시작 전에는 스토어에 무료 표시가 나타나지 않습니다."
+                ),
+                "STEPS": detail_steps(deal),
+                "NOTES": detail_notes(deal),
+                "OFFICIAL_DESC": esc(official_desc),
+                "OFFICIAL_DESC_SOURCE": f"출처: {esc(deal['official_label'])} 공식 페이지",
+                "SOURCE_ROWS": detail_sources(deal),
+                "STATUS_LABEL": status_label,
+                "PRICE_HTML": f'<span class="free">무료</span>'
+                + (f'<span class="was">{esc(price)}</span>' if price else ""),
+                "END_ISO": esc(deal.get("end_kst")),
+                "END_LABEL": esc(fmt_dt(deal.get("end_kst"))),
+                "COUNTDOWN_TEXT": esc(remaining_text(deal.get("end_kst"))),
+                "OFFICIAL_URL": esc(deal["official_url"]),
+                "ASIDE_NOTE": aside_note,
+                "FACT_ROWS": detail_facts(deal),
+                "RELATED": related_html,
+                "STATUS_ANCHOR": anchor,
+                "BREADCRUMB_GROUP": crumb_group,
+                "JSONLD": jsonld_script(detail_jsonld(cfg, deal, canonical)),
+            }
+        )
+        context = page_context(detail_ctx, f"games/{deal['slug']}.html")
+        context["CONTENT"] = render("detail.html", context)
+        context["TITLE"] = context["TITLE"]
+        write_page(dist, f"games/{deal['slug']}.html", render("base.html", context))
+
+    # ---------------------------------------------------------------- archive
+    archive_ctx = dict(base_ctx)
+    archive_ctx.update(
+        {
+            "TITLE": f"지난 무료 배포 기록 — {cfg['site_name']}",
+            "DESCRIPTION": "기간이 끝난 에픽게임즈·스팀 무료 배포 기록입니다. 게임명, 종료 시각(KST), 당시 정가를 확인할 수 있습니다.",
+            "CANONICAL": f"{base_url}/archive.html",
+            "OG_TYPE": "website",
+            "ARCHIVE_TABLE": archive_rows(history, active + upcoming),
+            "TRACKING_START": "2026년 12월 7일",
+            "JSONLD": jsonld_script(
+                {
+                    "@context": "https://schema.org",
+                    "@graph": [
+                        {
+                            "@type": "CollectionPage",
+                            "name": "지난 무료 배포 기록",
+                            "url": f"{base_url}/archive.html",
+                            "inLanguage": "ko",
+                        }
+                    ],
+                }
+            ),
+        }
+    )
+    context = page_context(archive_ctx, "archive.html")
+    context["CONTENT"] = render("archive.html", context)
+    write_page(dist, "archive.html", render("base.html", context))
+
+    # ---------------------------------------------------------------- static pages
+    static_pages = [
+        (
+            "guide.html",
+            "무료 게임 받는 방법 — 에픽게임즈·스팀 단계별 안내",
+            "에픽게임즈와 스팀에서 무료 게임을 받는 방법을 단계별로 정리했습니다. 무료 소장과 무료 주말의 차이, DLC 주의점, 놓치지 않는 방법을 확인하세요.",
+            "guide.html",
+            "Article",
+        ),
+        (
+            "about.html",
+            f"사이트 소개 — {cfg['site_name']}",
+            "겜픽 레이더는 에픽게임즈·스팀 공식 데이터로 무료 게임 배포를 정리하는 트래커입니다. 검증 원칙, 데이터 출처, 갱신 주기를 안내합니다.",
+            "about.html",
+            "AboutPage",
+        ),
+        (
+            "privacy.html",
+            f"개인정보처리방침 — {cfg['site_name']}",
+            "겜픽 레이더의 개인정보처리방침입니다. 처리하는 정보, 쿠키와 Google AdSense 제3자 광고, 보유 기간, 이용자의 권리를 안내합니다.",
+            "privacy.html",
+            "WebPage",
+        ),
+        (
+            "contact.html",
+            f"문의 · 정보 수정 요청 — {cfg['site_name']}",
+            "겜픽 레이더 문의 페이지입니다. 게임 정보 오류, 종료된 배포, 광고·제휴 문의를 이메일과 GitHub로 받습니다.",
+            "contact.html",
+            "ContactPage",
+        ),
+    ]
+    for path, title, description, template, schema_type in static_pages:
+        page_ctx = dict(base_ctx)
+        page_ctx.update(
+            {
+                "TITLE": title,
+                "DESCRIPTION": description,
+                "CANONICAL": f"{base_url}/{path}",
+                "OG_TYPE": "website",
+                "JSONLD": jsonld_script(
+                    {
+                        "@context": "https://schema.org",
+                        "@type": schema_type,
+                        "name": title,
+                        "url": f"{base_url}/{path}",
+                        "inLanguage": "ko",
+                        "isPartOf": {"@type": "WebSite", "name": cfg["site_name"], "url": base_url + "/"},
+                    }
+                ),
+            }
+        )
+        context = page_context(page_ctx, path)
+        context["CONTENT"] = render(template, context)
+        write_page(dist, path, render("base.html", context))
+
+    # ---------------------------------------------------------------- 404
+    notfound_ctx = dict(base_ctx)
+    notfound_ctx.update(
+        {
+            "TITLE": f"페이지를 찾을 수 없습니다 — {cfg['site_name']}",
+            "DESCRIPTION": "요청한 페이지를 찾을 수 없습니다.",
+            "CANONICAL": f"{base_url}/404.html",
+            "OG_TYPE": "website",
+            "ROBOTS": "noindex,follow",
+            "JSONLD": "{}",
+        }
+    )
+    context = page_context(notfound_ctx, "404.html")
+    context["CONTENT"] = render("404.html", context)
+    write_page(dist, "404.html", render("base.html", context))
+
+    # ---------------------------------------------------------------- assets
+    assets = dist / "assets"
+    assets.mkdir()
+    for item in STATIC.iterdir():
+        if item.is_file():
+            shutil.copy2(item, assets / item.name)
+    (dist / ".nojekyll").write_text("", encoding="utf-8")
+
+    # ---------------------------------------------------------------- sitemap, robots
+    lastmod = (parse_dt(generated_at) or datetime.now(KST)).date().isoformat()
+    urls = [(base_url + "/", "1.0", "daily")]
+    for deal in active + upcoming:
+        urls.append((f"{base_url}/games/{deal['slug']}.html", "0.8", "daily"))
+    urls += [
+        (f"{base_url}/archive.html", "0.6", "daily"),
+        (f"{base_url}/guide.html", "0.6", "monthly"),
+        (f"{base_url}/about.html", "0.5", "monthly"),
+        (f"{base_url}/privacy.html", "0.3", "yearly"),
+        (f"{base_url}/contact.html", "0.3", "yearly"),
+    ]
+    sitemap = ['<?xml version="1.0" encoding="UTF-8"?>',
+               '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
+    for loc, priority, changefreq in urls:
+        sitemap.append(
+            f"  <url>\n    <loc>{html.escape(loc)}</loc>\n    <lastmod>{lastmod}</lastmod>\n"
+            f"    <changefreq>{changefreq}</changefreq>\n    <priority>{priority}</priority>\n  </url>"
+        )
+    sitemap.append("</urlset>\n")
+    (dist / "sitemap.xml").write_text("\n".join(sitemap), encoding="utf-8")
+
+    robots = (
+        "User-agent: *\n"
+        "Allow: /\n"
+        "\n"
+        f"Sitemap: {base_url}/sitemap.xml\n"
+    )
+    (dist / "robots.txt").write_text(robots, encoding="utf-8")
+
+    print(
+        f"[build] pages: 1 home + {len(deals)} detail + 5 static + 404 | "
+        f"sitemap {len(urls)} urls | dist -> {dist}"
+    )
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--dist", default=str(BASE / "dist"))
+    args = parser.parse_args()
+    build(Path(args.dist))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

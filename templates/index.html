@@ -1,0 +1,139 @@
+<section class="hero">
+  <div class="wrap hero-inner">
+    <span class="eyebrow"><span class="dot-live" aria-hidden="true"></span>공식 스토어 데이터 · 하루 3회 자동 갱신</span>
+    <h1>지금 <em>무료</em>로 받을 수 있는 게임,<br>한국시간으로 한눈에</h1>
+    <p class="hero-lead">에픽게임즈와 스팀의 공식 데이터를 직접 확인해, 진행 중인 무료 배포와 다음 배포 예고를 정리합니다. 마감 시각은 모두 한국시간(KST)이고, 모든 항목에 공식 스토어 링크가 붙어 있습니다.</p>
+    <div class="hero-meta">
+      <span>마지막 확인 <strong>{{GENERATED_AT}}</strong></span>
+      <span>자동 갱신 <strong>{{SCHEDULE}}</strong></span>
+      <span>확인 소스 <strong>에픽게임즈 · 스팀</strong></span>
+    </div>
+    <dl class="stat-row">
+      <div class="stat">
+        <dt>진행 중인 무료 배포</dt>
+        <dd>{{STAT_ACTIVE}}<span>건</span></dd>
+      </div>
+      <div class="stat">
+        <dt>예정된 무료 배포</dt>
+        <dd>{{STAT_UPCOMING}}<span>건</span></dd>
+      </div>
+      <div class="stat">
+        <dt>이번 주 무료 혜택 합계</dt>
+        <dd>{{STAT_VALUE}}<span>원 상당</span></dd>
+      </div>
+    </dl>
+    <div class="toolbar" role="search">
+      <form class="search-field" action="{{PREFIX}}index.html" method="get" role="search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
+        <label class="visually-hidden" for="search-input">게임 이름으로 검색</label>
+        <input id="search-input" name="q" type="search" placeholder="게임 이름, 장르, 플랫폼으로 검색 (예: Strange)" autocomplete="off">
+        <button class="search-clear" id="search-clear" type="button" aria-label="검색어 지우기">×</button>
+      </form>
+      <div class="chips" role="group" aria-label="목록 필터">
+        <button class="chip" type="button" data-filter="all" aria-pressed="true">전체</button>
+        <button class="chip" type="button" data-filter="epic" aria-pressed="false">에픽게임즈</button>
+        <button class="chip" type="button" data-filter="steam" aria-pressed="false">스팀</button>
+        <button class="chip" type="button" data-filter="active" aria-pressed="false">진행 중</button>
+        <button class="chip" type="button" data-filter="upcoming" aria-pressed="false">예정</button>
+      </div>
+      <p class="result-note" id="result-note">전체 {{STAT_ALL}}건을 보여 주고 있습니다.</p>
+    </div>
+  </div>
+</section>
+
+<div class="wrap">
+  <section class="section" id="active" data-section>
+    <div class="section-head">
+      <div>
+        <h2>진행 중인 무료 배포 <span>{{STAT_ACTIVE}}건</span></h2>
+        <p>기간 안에 받으면 계정에 남습니다. 마감 시각은 한국시간 기준입니다.</p>
+      </div>
+    </div>
+    <div class="deal-grid">
+{{ACTIVE_CARDS}}
+    </div>
+    <div class="empty-state" id="search-empty" hidden>
+      <strong>검색 결과가 없습니다.</strong>
+      다른 게임 이름이나 플랫폼으로 찾아보세요. 진행 중인 무료 배포가 없을 때도 있습니다.
+    </div>
+  </section>
+
+  <section class="section" id="upcoming" data-section>
+    <div class="section-head">
+      <div>
+        <h2>예정된 무료 배포 <span>{{STAT_UPCOMING}}건</span></h2>
+        <p>에픽게임즈는 보통 다음 주 무료 게임을 미리 공개합니다. 시작 시각이 되면 자동으로 갱신됩니다.</p>
+      </div>
+    </div>
+    <div class="deal-grid">
+{{UPCOMING_CARDS}}
+    </div>
+  </section>
+
+  <section class="section" id="recent">
+    <div class="section-head">
+      <div>
+        <h2>최근 종료된 배포</h2>
+        <p>기간이 끝난 배포 기록입니다. 다음 배포를 놓치지 않도록 지난 흐름을 참고하세요.</p>
+      </div>
+      <a class="section-link" href="{{PREFIX}}archive.html">전체 기록 {{ARCHIVE_COUNT}}건 →</a>
+    </div>
+    {{RECENT_ARCHIVE}}
+  </section>
+
+  <section class="section">
+    <div class="section-head">
+      <div>
+        <h2>이렇게 확인합니다</h2>
+        <p>확인되지 않은 정보는 싣지 않습니다. 모든 항목에 공식 출처와 확인 시각이 있습니다.</p>
+      </div>
+    </div>
+    <div class="feature-grid">
+      <article class="feature">
+        <div class="ico" aria-hidden="true">✓</div>
+        <h3>공식 소스만</h3>
+        <p>에픽게임즈 스토어의 무료 게임 프로모션 데이터와 스팀 스토어의 100% 할인 검색·앱 정보만 사용합니다. 출처가 확인되지 않은 코드나 소문은 게시하지 않습니다.</p>
+      </article>
+      <article class="feature">
+        <div class="ico" aria-hidden="true">K</div>
+        <h3>한국시간(KST) 기준</h3>
+        <p>원본 데이터의 UTC 시각을 한국시간으로 변환해 표시합니다. 마감이 임박하면 카운트다운으로 남은 시간을 보여 줍니다.</p>
+      </article>
+      <article class="feature">
+        <div class="ico" aria-hidden="true">↻</div>
+        <h3>하루 세 번 자동 갱신</h3>
+        <p>매일 09:00·15:00·21:00(KST)에 자동으로 다시 확인합니다. 새 배포가 열리거나 기간이 끝나면 목록과 지난 기록이 함께 바뀝니다.</p>
+      </article>
+    </div>
+  </section>
+
+  <section class="section" id="faq">
+    <div class="section-head">
+      <div>
+        <h2>자주 묻는 질문</h2>
+      </div>
+    </div>
+    <div class="faq">
+      <details>
+        <summary>에픽게임즈 무료 게임은 언제 바뀌나요?</summary>
+        <p>에픽게임즈 스토어의 주간 무료 배포는 보통 금요일 오전 1시(KST)에 새 게임으로 바뀝니다. 이 사이트는 같은 시각을 기준으로 기간을 표시하고, 새 배포가 열리면 다음 자동 갱신에서 목록에 반영합니다.</p>
+      </details>
+      <details>
+        <summary>무료로 받은 게임은 계속 내 계정에 남나요?</summary>
+        <p>에픽게임즈의 기간 한정 무료 게임은 기간 안에 받으면 계정에 영구 소장됩니다. 스팀의 무료 소장 프로모션도 공식 페이지에 “기간 내에 받으면 무료 소장”이라고 안내됩니다. 단, 무료 주말처럼 기간에만 플레이할 수 있는 형태는 소장이 아닙니다.</p>
+      </details>
+      <details>
+        <summary>한국 계정으로도 받을 수 있나요?</summary>
+        <p>이 사이트는 처음부터 한국(KR) 기준으로 데이터를 요청합니다. 에픽게임즈는 <code>country=KR</code>, 스팀은 <code>cc=kr</code>로 확인한 항목만 싣습니다. 스토어 정책이나 게임별 지역 제한에 따라 달라질 수 있으니 받기 전에 공식 페이지의 안내를 확인하세요.</p>
+      </details>
+      <details>
+        <summary>왜 스팀 ‘무료 주말’은 보이지 않나요?</summary>
+        <p>스팀 무료 주말은 100% 할인(무료 소장)과 별개로 운영되어 공식 검색 결과에 같은 방식으로 잡히지 않습니다. 이 사이트는 확인 가능한 100% 할인 항목만 게시하고, 확인되지 않은 항목은 넣지 않습니다.</p>
+      </details>
+      <details>
+        <summary>정보가 틀렸거나 이미 끝났다면 어떻게 하나요?</summary>
+        <p>모든 페이지에 확인 시각과 공식 링크가 있습니다. 목록과 실제 스토어가 다르면 <a href="{{PREFIX}}contact.html">문의 페이지</a>로 알려 주세요. 확인 후 바로 수정합니다.</p>
+      </details>
+    </div>
+  </section>
+</div>
