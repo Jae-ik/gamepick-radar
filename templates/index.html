@@ -1,8 +1,8 @@
 <section class="hero">
   <div class="wrap hero-inner">
     <span class="eyebrow"><span class="dot-live" aria-hidden="true"></span>공식 스토어 데이터 · 하루 3회 자동 갱신</span>
-    <h1>지금 <em>무료</em>로 받을 수 있는 게임,<br>한국시간으로 한눈에</h1>
-    <p class="hero-lead">에픽게임즈와 스팀의 공식 데이터를 직접 확인해, 진행 중인 무료 배포와 다음 배포 예고를 정리합니다. 마감 시각은 모두 한국시간(KST)이고, 모든 항목에 공식 스토어 링크가 붙어 있습니다.</p>
+    <h1>에픽·스팀 <em>무료게임</em>,<br>지금 받는 것과 다음 배포 일정</h1>
+    <p class="hero-lead">에픽게임즈 무료게임과 스팀 무료게임을 공식 데이터로 직접 확인해, 지금 받을 수 있는 게임과 다음 무료 배포 예정을 정리합니다. 마감 시각은 모두 한국시간(KST)이고, 모든 항목에 공식 스토어 링크가 붙어 있습니다.</p>
     <div class="hero-meta">
       <span>마지막 확인 <strong>{{GENERATED_AT}}</strong></span>
       <span>자동 갱신 <strong>{{SCHEDULE}}</strong></span>
@@ -74,6 +74,18 @@
     </div>
   </section>
 
+  <section class="section" id="schedule" data-hide-on-search>
+    <div class="section-head">
+      <div>
+        <h2>무료 배포 일정 (KST)</h2>
+        <p>시작과 종료 시각을 한국시간으로 정리했습니다. 표의 게임 이름을 누르면 받는 방법과 주의사항을 볼 수 있습니다.</p>
+      </div>
+      <a class="section-link" href="{{PREFIX}}calendar.ics">캘린더로 받기 (.ics)</a>
+    </div>
+    {{SCHEDULE_TABLE}}
+    <p class="muted" style="font-size:13px;margin-top:10px">에픽게임즈 주간 무료 배포는 보통 금요일 오전 1시(KST)에 교체되고, 스팀 무료 소장은 게임별로 종료 시각이 다릅니다. 자세한 절차는 <a href="{{PREFIX}}guide.html">무료 게임 받는 방법</a>에서 확인하세요.</p>
+  </section>
+
   <section class="section" id="recent" data-hide-on-search>
     <div class="section-head">
       <div>
@@ -118,26 +130,7 @@
       </div>
     </div>
     <div class="faq">
-      <details>
-        <summary>에픽게임즈 무료 게임은 언제 바뀌나요?</summary>
-        <p>에픽게임즈 스토어의 주간 무료 배포는 보통 금요일 오전 1시(KST)에 새 게임으로 바뀝니다. 이 사이트는 같은 시각을 기준으로 기간을 표시하고, 새 배포가 열리면 다음 자동 갱신에서 목록에 반영합니다.</p>
-      </details>
-      <details>
-        <summary>무료로 받은 게임은 계속 내 계정에 남나요?</summary>
-        <p>에픽게임즈의 기간 한정 무료 게임은 기간 안에 받으면 계정에 영구 소장됩니다. 스팀의 무료 소장 프로모션도 공식 페이지에 “기간 내에 받으면 무료 소장”이라고 안내됩니다. 단, 무료 주말처럼 기간에만 플레이할 수 있는 형태는 소장이 아닙니다.</p>
-      </details>
-      <details>
-        <summary>한국 계정으로도 받을 수 있나요?</summary>
-        <p>이 사이트는 처음부터 한국(KR) 기준으로 데이터를 요청합니다. 에픽게임즈는 <code>country=KR</code>, 스팀은 <code>cc=kr</code>로 확인한 항목만 싣습니다. 스토어 정책이나 게임별 지역 제한에 따라 달라질 수 있으니 받기 전에 공식 페이지의 안내를 확인하세요.</p>
-      </details>
-      <details>
-        <summary>왜 스팀 ‘무료 주말’은 보이지 않나요?</summary>
-        <p>스팀 무료 주말은 100% 할인(무료 소장)과 별개로 운영되어 공식 검색 결과에 같은 방식으로 잡히지 않습니다. 이 사이트는 확인 가능한 100% 할인 항목만 게시하고, 확인되지 않은 항목은 넣지 않습니다.</p>
-      </details>
-      <details>
-        <summary>정보가 틀렸거나 이미 끝났다면 어떻게 하나요?</summary>
-        <p>모든 페이지에 확인 시각과 공식 링크가 있습니다. 목록과 실제 스토어가 다르면 <a href="{{PREFIX}}contact.html">문의 페이지</a>로 알려 주세요. 확인 후 바로 수정합니다.</p>
-      </details>
+{{HOME_FAQ}}
     </div>
   </section>
 </div>

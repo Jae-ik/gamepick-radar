@@ -368,6 +368,18 @@ def fetch_steam(now: datetime) -> list[dict]:
                 ] or ["PC"],
                 "korean_support": steam_korean_support(html),
                 "base_game": steam_base_game(html),
+                "genres": [
+                    g.get("description")
+                    for g in (data.get("genres") or [])
+                    if g.get("description")
+                ],
+                "categories": [
+                    c.get("description")
+                    for c in (data.get("categories") or [])
+                    if c.get("description")
+                ],
+                "release_date": (data.get("release_date") or {}).get("date") or None,
+                "short_description": (data.get("short_description") or "").strip() or None,
                 "verified_at": iso(now),
                 "source_name": "Steam Store search + appdetails (KR)",
             }

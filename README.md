@@ -14,7 +14,9 @@
 ├── .github/workflows/update.yml   # 수집 → 빌드 → 변경 시 자동 커밋
 ├── scripts/
 │   ├── fetch_deals.py             # 공식 데이터 수집 (표준 라이브러리만 사용)
-│   └── build.py                   # data/ + templates/ → dist/ 정적 사이트 생성
+│   ├── content_ko.py              # 상세 페이지 한국어 본문 생성 (장르·일정·FAQ)
+│   ├── build.py                   # data/ + templates/ → dist/ 정적 사이트 생성
+│   └── check_site.py              # 링크·메타·JSON-LD·본문 길이 검사
 ├── templates/                     # 페이지 템플릿 ({{KEY}} 치환)
 ├── static/                        # CSS / JS / 파비콘
 ├── data/
@@ -30,6 +32,7 @@
 ```bash
 python3 scripts/fetch_deals.py   # 공식 데이터 수집
 python3 scripts/build.py         # dist/ 생성
+python3 scripts/check_site.py    # 링크·메타·JSON-LD·본문 길이 검사
 python3 -m http.server 8787 --directory dist   # http://127.0.0.1:8787
 ```
 
@@ -43,6 +46,9 @@ python3 -m http.server 8787 --directory dist   # http://127.0.0.1:8787
 - 스팀은 100% 할인(무료 소장)만 수집합니다. 무료 주말은 공식 검색으로 확인되지 않아 다루지 않습니다.
 - 한 소스가 실패하면 마지막 정상 데이터를 유지하고 `stale` 로 표시합니다.
 - 기간이 끝난 항목은 `data/history.json`으로 옮겨 아카이브로 남깁니다.
+- 상세 페이지 본문은 `scripts/content_ko.py`가 공식 데이터만으로 만듭니다. 확인되지 않은 장르·지원 언어·기능은
+  쓰지 않고, 장르 설명은 "장르 일반론"으로만 표기합니다. 손으로 쓴 보충 설명이 없는 새 게임도 본문 600자 이상이
+  나오며, `check_site.py`가 본문 길이와 필수 메타태그·JSON-LD를 검사해 얇은 페이지가 배포되지 않게 막습니다.
 
 ## 배포
 

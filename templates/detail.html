@@ -11,17 +11,52 @@
     <div class="badges">{{BADGES}}</div>
     <h1>{{H1}}</h1>
     <p class="detail-lead">{{LEAD}}</p>
+    <ul class="toc" aria-label="페이지 목차">
+      <li><a href="#about">게임 소개</a></li>
+      <li><a href="#points">플레이 포인트</a></li>
+      <li><a href="#who">추천 대상</a></li>
+      <li><a href="#schedule">배포 일정 (KST)</a></li>
+      <li><a href="#how">받는 방법</a></li>
+      <li><a href="#caution">확인할 점</a></li>
+      <li><a href="#faq">자주 묻는 질문</a></li>
+      <li><a href="#source">출처</a></li>
+    </ul>
   </header>
 
   <div class="detail-layout">
     <div>
-      <section class="panel">
+      <section class="panel" id="about">
         <h2>어떤 게임인가요</h2>
         {{SUMMARY_PARAS}}
+        {{GENRE_PARAS}}
         {{TAGS}}
       </section>
 
-      <section class="panel">
+      <section class="panel" id="points">
+        <h2>플레이 포인트</h2>
+        <ul class="bullets">
+{{PLAY_POINTS}}
+        </ul>
+      </section>
+
+      <section class="panel" id="who">
+        <h2>누구에게 추천하나요</h2>
+        {{AUDIENCE_PARAS}}
+      </section>
+
+      <section class="panel" id="schedule">
+        <h2>무료 배포 일정 (KST)</h2>
+        {{SCHEDULE_PARAS}}
+        <table class="archive-table schedule-table">
+          <caption class="visually-hidden">이 배포의 시작·종료 시각과 정가</caption>
+          <tbody>
+{{SCHEDULE_ROWS}}
+          </tbody>
+        </table>
+        <p class="muted" style="font-size:13px">종료 시각을 캘린더에 저장하면 마감 하루 전에 알림을 받을 수 있습니다. <a href="{{ICS_HREF}}">마감을 캘린더에 추가 (.ics)</a> · <a href="{{PREFIX}}calendar.ics">전체 마감 캘린더</a></p>
+      </section>
+
+      <section class="panel" id="how">
         <h2>받는 방법</h2>
         <p>{{HOW_INTRO}}</p>
         <ol class="steps">
@@ -29,25 +64,38 @@
         </ol>
       </section>
 
-      <section class="panel">
+      <section class="panel" id="caution">
         <h2>받기 전 확인할 점</h2>
 {{NOTES}}
       </section>
 
-      <section class="panel">
+      <section class="panel" id="after">
+        <h2>받은 뒤에는 어떻게 되나요</h2>
+        {{AFTER_PARAS}}
+      </section>
+
+      <section class="panel" id="faq">
+        <h2>자주 묻는 질문</h2>
+        <div class="faq">
+{{FAQ_HTML}}
+        </div>
+      </section>
+
+      <section class="panel" id="official">
         <h2>공식 소개</h2>
         <blockquote class="quote">
           {{OFFICIAL_DESC}}
           <footer>{{OFFICIAL_DESC_SOURCE}}</footer>
         </blockquote>
-        <p class="muted" style="font-size:12.5px;margin-top:10px">공식 스토어가 제공한 소개 문구입니다. 내용과 표현은 해당 개발사·퍼블리셔가 작성했으며, 이 사이트는 출처와 함께 인용합니다.</p>
+        <p class="muted" style="font-size:12.5px;margin-top:10px">공식 스토어가 제공한 소개 문구입니다. 내용과 표현은 해당 개발사·퍼블리셔가 작성했으며, 이 사이트는 출처와 함께 인용합니다. 원문 가격·기간은 공식 페이지에서 최종 확인하세요.</p>
       </section>
 
-      <section class="panel">
+      <section class="panel" id="source">
         <h2>데이터 출처와 확인 시각</h2>
         <dl class="fact-list">
 {{SOURCE_ROWS}}
         </dl>
+        <p class="muted" style="font-size:13px">이 페이지의 가격·기간·지원 언어는 위 출처의 공식 응답을 한국시간(KST)으로 변환한 값입니다. 문의와 정정 요청은 <a href="{{PREFIX}}contact.html">문의 페이지</a>로 보내 주세요.</p>
       </section>
     </div>
 
@@ -62,6 +110,15 @@
         <dl class="fact-list">
 {{FACT_ROWS}}
         </dl>
+      </div>
+      <div class="aside-card" style="position:static;margin-top:16px">
+        <h2 style="font-size:16px">더 알아보기</h2>
+        <ul class="bullets" style="padding-left:16px">
+          <li><a href="{{PREFIX}}guide.html">무료 게임 받는 방법 안내</a></li>
+          <li><a href="{{PREFIX}}archive.html">지난 무료 배포 기록</a></li>
+          <li><a href="{{PREFIX}}index.html#upcoming">예정된 무료 배포 일정</a></li>
+          <li><a href="{{PREFIX}}index.html">지금 무료로 받을 수 있는 게임 전체</a></li>
+        </ul>
       </div>
     </aside>
   </div>

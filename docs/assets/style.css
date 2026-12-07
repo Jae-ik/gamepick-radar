@@ -1401,3 +1401,69 @@ a:hover {
     transition: none;
   }
 }
+
+/* ---------------------------------------------------------------- detail content blocks */
+.toc {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.toc a {
+  display: inline-block;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--ink-soft);
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 6px 12px;
+}
+
+.toc a:hover,
+.toc a:focus-visible {
+  border-color: var(--brand);
+  color: var(--brand-ink);
+}
+
+.panel ul.bullets,
+.aside-card ul.bullets {
+  margin: 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 8px;
+  color: var(--ink-soft);
+  font-size: 15px;
+  line-height: 1.65;
+}
+
+.panel ul.bullets li::marker {
+  color: var(--brand);
+}
+
+.panel .tag-row {
+  margin-top: 14px;
+}
+
+.schedule-table {
+  margin: 8px 0 12px;
+}
+
+.schedule-table th {
+  text-align: left;
+  white-space: nowrap;
+  width: 30%;
+}
+
+aside .aside-card ul.bullets {
+  font-size: 14px;
+}
+
+@media (max-width: 640px) {
+  .schedule-table th {
+    width: 38%;
+  }
+}
