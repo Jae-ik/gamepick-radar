@@ -1,0 +1,53 @@
+name: Update free game data
+
+on:
+  schedule:
+    - cron: "0 0,6,12 * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "scripts/**"
+      - "templates/**"
+      - "static/**"
+      - "site.config.json"
+      - ".github/workflows/update.yml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-free-games
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Collect official free-game data
+        run: python3 scripts/fetch_deals.py
+      - name: Build static site
+        run: python3 scripts/build.py
+      - name: Check internal links and sitemap
+        run: python3 scripts/check_site.py
+      - name: Commit and push when content changed
+        run: |
+          git config user.name "gamepick-radar-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/deals.json data/history.json dist docs
+          if git diff --cached --quiet; then
+            echo "변경 사항이 없습니다."
+            exit 0
+          fi
+          git commit -m "chore: 무료 배포 데이터 갱신 ($(TZ=Asia/Seoul date '+%Y-%m-%d %H:%M KST'))"
+          git pull --rebase origin main
+          git push
