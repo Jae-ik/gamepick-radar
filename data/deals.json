@@ -1,12 +1,12 @@
 {
-  "generated_at": "2026-12-07T13:53:44+09:00",
+  "generated_at": "2026-12-07T13:54:03+09:00",
   "generator": "scripts/fetch_deals.py",
   "sources": [
     {
       "name": "epic",
       "url": "https://store-site-backend-static.ak.epicgames.com/freeGamesPromotions?locale=ko&country=KR&allowCountries=KR",
       "status": "ok",
-      "checked_at": "2026-12-07T13:53:44+09:00",
+      "checked_at": "2026-12-07T13:54:03+09:00",
       "count": 2,
       "stale": false
     },
@@ -14,7 +14,7 @@
       "name": "steam",
       "url": "https://store.steampowered.com/search/results/?specials=1&maxprice=free&infinite=1&cc=kr&l=koreana",
       "status": "ok",
-      "checked_at": "2026-12-07T13:53:44+09:00",
+      "checked_at": "2026-12-07T13:54:03+09:00",
       "count": 1,
       "stale": false
     }
@@ -43,7 +43,7 @@
       ],
       "korean_support": null,
       "base_game": null,
-      "verified_at": "2026-12-07T13:53:44+09:00",
+      "verified_at": "2026-12-07T13:54:03+09:00",
       "source_name": "Epic Games Store freeGamesPromotions (KR)",
       "summary_ko": "안개 낀 마을 언더미어를 배경으로, 마법 유물을 감별하고 마을 사람들의 의뢰를 해결하는 미스터리 어드벤처입니다. 유물의 정체를 밝혀 마을 사람들을 돕고, 곳곳에 숨은 이상한 비밀을 추적합니다. 공식 소개에 따르면 《Strange Horticulture》의 후속작입니다.",
       "tags_ko": [
@@ -105,7 +105,7 @@
       ],
       "release_date": "2026년 12월 3일",
       "short_description": "아스트리안 대륙에서의 모험이 그리우신가요? Ysoris와 믿음직한 Nekaroo를 Edge of Eternity 시절의 모습으로 되돌리세요!",
-      "verified_at": "2026-12-07T13:53:44+09:00",
+      "verified_at": "2026-12-07T13:54:03+09:00",
       "source_name": "Steam Store search + appdetails (KR)",
       "summary_ko": "《Edge of Memories》의 코스튬 DLC입니다. 공식 스토어 설명에 따르면 Ysoris와 Nekaroo를 《Edge of Eternity》 시절 모습으로 되돌리는 의상 팩입니다. 본편이 있어야 사용할 수 있습니다.",
       "tags_ko": [
@@ -139,7 +139,7 @@
       ],
       "korean_support": null,
       "base_game": null,
-      "verified_at": "2026-12-07T13:53:44+09:00",
+      "verified_at": "2026-12-07T13:54:03+09:00",
       "source_name": "Epic Games Store freeGamesPromotions (KR)",
       "summary_ko": "에픽게임즈가 2026 홀리데이 세일 기간에 공개하는 미스터리 무료 배포입니다. 공개 전까지는 게임명과 정가가 알려지지 않으며, 공식 JSON에도 자리만 잡혀 있습니다. 공개 시각이 되면 이 페이지와 목록이 실제 게임 정보로 갱신됩니다.",
       "tags_ko": [
