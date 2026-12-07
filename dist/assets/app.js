@@ -29,7 +29,7 @@
     } else {
       text = pad(hours) + ":" + pad(minutes) + ":" + pad(seconds) + " 남음";
     }
-    el.textContent = text;
+    el.textContent = (el.getAttribute("data-prefix") || "") + text;
     el.classList.toggle("is-soon", diff < 24 * 60 * 60 * 1000);
     el.classList.remove("is-expired");
     el.setAttribute(

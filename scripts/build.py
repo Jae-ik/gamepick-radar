@@ -183,6 +183,15 @@ def deal_card(deal: dict, prefix: str) -> str:
         else f"{fmt_dt(deal.get('end_kst'))} 마감"
     )
     detail_url = f"{prefix}games/{deal['slug']}.html"
+    if deal["status"] == "upcoming":
+        countdown_html = (
+            f'<span class="countdown">{esc(fmt_dt(deal.get("start_kst")))} 공개</span>'
+        )
+    else:
+        countdown_html = (
+            f'<span class="countdown" data-countdown data-end="{esc(deal.get("end_kst"))}" '
+            f'data-end-label="{esc(fmt_dt(deal.get("end_kst")))}">{esc(remaining_text(deal.get("end_kst")))}</span>'
+        )
     return f"""      <article class="deal-card" data-card data-store="{esc(deal['source'])}" data-status="{esc(deal['status'])}" data-search="{esc(search_haystack(deal))}">
         <div class="deal-art {art_class}" aria-hidden="true">
           <span class="art-flag{' is-upcoming' if deal['status'] == 'upcoming' else ''}">{'예정' if deal['status'] == 'upcoming' else '무료'}</span>
@@ -199,10 +208,10 @@ def deal_card(deal: dict, prefix: str) -> str:
           <p class="deal-summary">{esc(card_summary(deal))[:180]}</p>
           <div class="deal-facts">
             {price_html}
-            <span>{esc(start_note)} · {esc(fmt_dt(deal.get('end_kst')))} 마감</span>
+            <span>{esc(start_note)}</span>
           </div>
           <div class="deal-foot">
-            <span class="countdown" data-countdown data-end="{esc(deal.get('end_kst'))}" data-end-label="{esc(fmt_dt(deal.get('end_kst')))}">{esc(remaining_text(deal.get('end_kst')))}</span>
+            {countdown_html}
             <a class="btn btn-primary" href="{esc(deal['official_url'])}" target="_blank" rel="noopener nofollow">공식 페이지 ↗</a>
           </div>
         </div>
@@ -741,9 +750,14 @@ def build(dist: Path) -> None:
                 "STATUS_LABEL": status_label,
                 "PRICE_HTML": f'<span class="free">무료</span>'
                 + (f'<span class="was">{esc(price)}</span>' if price else ""),
-                "END_ISO": esc(deal.get("end_kst")),
-                "END_LABEL": esc(fmt_dt(deal.get("end_kst"))),
-                "COUNTDOWN_TEXT": esc(remaining_text(deal.get("end_kst"))),
+                "END_ISO": esc(deal.get("start_kst") if deal["status"] == "upcoming" else deal.get("end_kst")),
+                "END_LABEL": esc(fmt_dt(deal.get("start_kst") if deal["status"] == "upcoming" else deal.get("end_kst"))),
+                "COUNTDOWN_TEXT": esc(
+                    ("공개까지 " + remaining_text(deal.get("start_kst")))
+                    if deal["status"] == "upcoming"
+                    else remaining_text(deal.get("end_kst"))
+                ),
+                "COUNTDOWN_PREFIX": "공개까지 " if deal["status"] == "upcoming" else "",
                 "OFFICIAL_URL": esc(deal["official_url"]),
                 "ASIDE_NOTE": aside_note,
                 "ICS_HREF": f"{deal['slug']}.ics",
