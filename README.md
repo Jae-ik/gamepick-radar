@@ -21,7 +21,7 @@
 │   ├── deals.json                 # 진행 중·예정 (자동 생성)
 │   ├── history.json               # 종료된 배포 기록 (자동 누적)
 │   └── overrides.json             # 검증된 보충 설명 (수동 편집)
-└── dist/                          # 빌드 결과 (GitHub Pages 게시 폴더)
+└── dist/                          # 빌드 결과 (GitHub Pages 게시 폴더, calendar.ics 포함)
 ```
 
 ## 로컬 실행

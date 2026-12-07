@@ -444,6 +444,94 @@ def jsonld_script(obj: dict) -> str:
     return f'<script type="application/ld+json">{payload}</script>'
 
 
+# --------------------------------------------------------------------------- #
+# calendar (.ics)
+# --------------------------------------------------------------------------- #
+def ics_escape(text: str) -> str:
+    return (
+        str(text)
+        .replace("\\", "\\\\")
+        .replace(";", "\\;")
+        .replace(",", "\\,")
+        .replace("\r\n", "\\n")
+        .replace("\n", "\\n")
+    )
+
+
+def ics_fold(line: str) -> str:
+    """RFC 5545: 75 octets per line, continuation lines start with a space."""
+    encoded = line.encode("utf-8")
+    if len(encoded) <= 75:
+        return line
+    parts, current = [], b""
+    for char in line:
+        piece = char.encode("utf-8")
+        if len(current) + len(piece) > 74:
+            parts.append(current)
+            current = piece
+        else:
+            current += piece
+    parts.append(current)
+    return "\r\n ".join(p.decode("utf-8") for p in parts)
+
+
+def ics_datetime(value: str | None) -> str | None:
+    dt = parse_dt(value)
+    if not dt:
+        return None
+    return dt.astimezone(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+
+
+def event_ics(deal: dict, dtstamp: str) -> str:
+    start = ics_datetime(deal.get("start_kst"))
+    end = ics_datetime(deal.get("end_kst"))
+    if not end:
+        return ""
+    if not start or start >= end:
+        start = end
+    price = won(deal.get("price_krw")) or "정가 미정"
+    desc = "\n".join(
+        [
+            f"{deal['store_name']} 무료 배포 | 정가 {price} | 마감 {fmt_dt(deal.get('end_kst'), year=True)} (KST)",
+            f"공식 페이지: {deal['official_url']}",
+            f"출처: {deal.get('source_name', '')} / 겜픽 레이더",
+        ]
+    )
+    lines = [
+        "BEGIN:VEVENT",
+        f"UID:{ics_escape(deal['id'])}@gamepick-radar",
+        f"DTSTAMP:{dtstamp}",
+        f"DTSTART:{start}",
+        f"DTEND:{end}",
+        f"SUMMARY:{ics_escape('[무료] ' + deal['title'] + ' (' + STORE_LABEL.get(deal['source'], '') + ')')}",
+        f"DESCRIPTION:{ics_escape(desc)}",
+        f"URL:{deal['official_url']}",
+        "TRANSP:TRANSPARENT",
+        "BEGIN:VALARM",
+        "TRIGGER:-PT24H",
+        "ACTION:DISPLAY",
+        f"DESCRIPTION:{ics_escape(deal['title'] + ' 무료 배포 마감 하루 전')}",
+        "END:VALARM",
+        "END:VEVENT",
+    ]
+    return "\r\n".join(ics_fold(line) for line in lines)
+
+
+def calendar_ics(deals: list[dict], dtstamp: str, name: str) -> str:
+    head = [
+        "BEGIN:VCALENDAR",
+        "VERSION:2.0",
+        f"PRODID:-//GamePick Radar//{name}//KO",
+        "CALSCALE:GREGORIAN",
+        "METHOD:PUBLISH",
+        f"X-WR-CALNAME:{ics_escape(name)}",
+        "X-WR-TIMEZONE:Asia/Seoul",
+    ]
+    body = [event_ics(d, dtstamp) for d in deals]
+    return "\r\n".join(head + [b for b in body if b] + ["END:VCALENDAR", ""])
+
+
+
 def build(dist: Path) -> None:
     cfg = load_json(BASE / "site.config.json", {})
     deals_doc = load_json(DATA / "deals.json", {"deals": [], "sources": [], "generated_at": None})
@@ -658,6 +746,7 @@ def build(dist: Path) -> None:
                 "COUNTDOWN_TEXT": esc(remaining_text(deal.get("end_kst"))),
                 "OFFICIAL_URL": esc(deal["official_url"]),
                 "ASIDE_NOTE": aside_note,
+                "ICS_HREF": f"{deal['slug']}.ics",
                 "FACT_ROWS": detail_facts(deal),
                 "RELATED": related_html,
                 "STATUS_ANCHOR": anchor,
@@ -780,6 +869,22 @@ def build(dist: Path) -> None:
         if item.is_file():
             shutil.copy2(item, assets / item.name)
     (dist / ".nojekyll").write_text("", encoding="utf-8")
+
+    # ---------------------------------------------------------------- calendar
+    dtstamp = (parse_dt(generated_at) or datetime.now(KST)).astimezone(
+        timezone.utc
+    ).strftime("%Y%m%dT%H%M%SZ")
+    (dist / "calendar.ics").write_text(
+        calendar_ics(deals, dtstamp, "겜픽 레이더 무료 게임 마감"),
+        encoding="utf-8",
+        newline="",
+    )
+    for deal in deals:
+        (dist / "games" / f"{deal['slug']}.ics").write_text(
+            calendar_ics([deal], dtstamp, f"{deal['title']} 무료 배포"),
+            encoding="utf-8",
+            newline="",
+        )
 
     # ---------------------------------------------------------------- sitemap, robots
     urls = [(base_url + "/", "1.0", "daily")]

@@ -1,0 +1,26 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//GamePick Radar//Strange Antiquities 무료 배포//KO
+CALSCALE:GREGORIAN
+METHOD:PUBLISH
+X-WR-CALNAME:Strange Antiquities 무료 배포
+X-WR-TIMEZONE:Asia/Seoul
+BEGIN:VEVENT
+UID:epic:strange-antiquities-e37660:20261204@gamepick-radar
+DTSTAMP:20261207T003708Z
+DTSTART:20261203T160000Z
+DTEND:20261210T160000Z
+SUMMARY:[무료] Strange Antiquities (에픽게임즈)
+DESCRIPTION:에픽게임즈 스토어 무료 배포 | 정가 ₩18\,400 | 
+ 마감 2026년 12월 11일 (금) 01:00 (KST)\n공식 페이지: https://st
+ ore.epicgames.com/ko/p/strange-antiquities-e37660\n출처: Epic Games Stor
+ e freeGamesPromotions (KR) / 겜픽 레이더
+URL:https://store.epicgames.com/ko/p/strange-antiquities-e37660
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+TRIGGER:-PT24H
+ACTION:DISPLAY
+DESCRIPTION:Strange Antiquities 무료 배포 마감 하루 전
+END:VALARM
+END:VEVENT
+END:VCALENDAR

@@ -1,0 +1,27 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//GamePick Radar//Edge of Memories - Legacy Costume Pack 무료 배포//KO
+CALSCALE:GREGORIAN
+METHOD:PUBLISH
+X-WR-CALNAME:Edge of Memories - Legacy Costume Pack 무료 배포
+X-WR-TIMEZONE:Asia/Seoul
+BEGIN:VEVENT
+UID:steam:3896600:20261217@gamepick-radar
+DTSTAMP:20261207T003708Z
+DTSTART:20261216T160000Z
+DTEND:20261216T160000Z
+SUMMARY:[무료] Edge of Memories - Legacy Costume Pack (스팀)
+DESCRIPTION:스팀 무료 배포 | 정가 ₩3\,300 | 마감 2026년 12월
+  17일 (목) 01:00 (KST)\n공식 페이지: https://store.steampowered.com
+ /app/3896600/\n출처: Steam Store search + appdetails (KR) / 겜픽 레
+ 이더
+URL:https://store.steampowered.com/app/3896600/
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+TRIGGER:-PT24H
+ACTION:DISPLAY
+DESCRIPTION:Edge of Memories - Legacy Costume Pack 무료 배포 마감 
+ 하루 전
+END:VALARM
+END:VEVENT
+END:VCALENDAR
