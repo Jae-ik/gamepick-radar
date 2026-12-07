@@ -451,6 +451,7 @@ def build(dist: Path) -> None:
     deals = deals_doc.get("deals", [])
     generated_at = deals_doc.get("generated_at")
     base_url = cfg["base_url"].rstrip("/")
+    lastmod = (parse_dt(generated_at) or datetime.now(KST)).date().isoformat()
 
     # 슬러그 중복 방지
     seen: set[str] = set()
@@ -481,6 +482,20 @@ def build(dist: Path) -> None:
         "BODY_CLASS": "",
     }
 
+    stale_names = [
+        STORE_LABEL.get(s["name"], s["name"])
+        for s in deals_doc.get("sources", [])
+        if s.get("stale")
+    ]
+    stale_notice = ""
+    if stale_names:
+        stale_notice = (
+            '<div class="wrap" style="padding-top:16px"><div class="notice">'
+            + esc("·".join(stale_names))
+            + " 데이터 확인이 일시적으로 지연되어, 마지막으로 정상 확인된 내용을 표시하고 있습니다. "
+            "다음 자동 갱신에서 다시 확인합니다.</div></div>"
+        )
+
     if dist.exists():
         shutil.rmtree(dist)
     dist.mkdir(parents=True)
@@ -503,6 +518,7 @@ def build(dist: Path) -> None:
             or '<div class="empty-state"><strong>예고된 다음 배포가 없습니다.</strong> 에픽게임즈는 보통 다음 주 무료 게임을 미리 공개합니다. 공개되면 이 목록에 표시됩니다.</div>',
             "RECENT_ARCHIVE": recent_archive(history),
             "ARCHIVE_COUNT": len(history),
+            "STALE_NOTICE": stale_notice,
             "JSONLD": jsonld_script(
                 {
                     "@context": "https://schema.org",
@@ -727,8 +743,11 @@ def build(dist: Path) -> None:
                         "@context": "https://schema.org",
                         "@type": schema_type,
                         "name": title,
+                        "headline": title,
                         "url": f"{base_url}/{path}",
                         "inLanguage": "ko",
+                        "datePublished": "2026-12-07",
+                        "dateModified": lastmod,
                         "isPartOf": {"@type": "WebSite", "name": cfg["site_name"], "url": base_url + "/"},
                     }
                 ),
@@ -747,7 +766,7 @@ def build(dist: Path) -> None:
             "CANONICAL": f"{base_url}/404.html",
             "OG_TYPE": "website",
             "ROBOTS": "noindex,follow",
-            "JSONLD": "{}",
+            "JSONLD": "",
         }
     )
     context = page_context(notfound_ctx, "404.html")
@@ -763,7 +782,6 @@ def build(dist: Path) -> None:
     (dist / ".nojekyll").write_text("", encoding="utf-8")
 
     # ---------------------------------------------------------------- sitemap, robots
-    lastmod = (parse_dt(generated_at) or datetime.now(KST)).date().isoformat()
     urls = [(base_url + "/", "1.0", "daily")]
     for deal in active + upcoming:
         urls.append((f"{base_url}/games/{deal['slug']}.html", "0.8", "daily"))

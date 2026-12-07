@@ -18,7 +18,7 @@
         <dd>{{STAT_UPCOMING}}<span>건</span></dd>
       </div>
       <div class="stat">
-        <dt>이번 주 무료 혜택 합계</dt>
+        <dt>진행 중 무료 배포 정가 합계</dt>
         <dd>{{STAT_VALUE}}<span>원 상당</span></dd>
       </div>
     </dl>
@@ -41,6 +41,9 @@
   </div>
 </section>
 
+{{STALE_NOTICE}}
+
+
 <div class="wrap">
   <section class="section" id="active" data-section>
     <div class="section-head">
@@ -51,10 +54,6 @@
     </div>
     <div class="deal-grid">
 {{ACTIVE_CARDS}}
-    </div>
-    <div class="empty-state" id="search-empty" hidden>
-      <strong>검색 결과가 없습니다.</strong>
-      다른 게임 이름이나 플랫폼으로 찾아보세요. 진행 중인 무료 배포가 없을 때도 있습니다.
     </div>
   </section>
 
@@ -80,6 +79,11 @@
     </div>
     {{RECENT_ARCHIVE}}
   </section>
+
+  <div class="empty-state" id="search-empty" hidden>
+    <strong>검색 결과가 없습니다.</strong>
+    다른 게임 이름이나 플랫폼으로 찾아보세요. 진행 중인 무료 배포가 없을 때도 있습니다.
+  </div>
 
   <section class="section">
     <div class="section-head">
