@@ -42,6 +42,9 @@ jobs:
       - name: Build static site
         run: python3 scripts/build.py
 
+      - name: Check internal links and sitemap
+        run: python3 scripts/check_site.py
+
       - name: Commit and push when content changed
         run: |
           git config user.name "gamepick-radar-bot"

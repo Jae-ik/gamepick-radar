@@ -2,6 +2,7 @@
 """빌드 결과 검사: 내부 링크·사이트맵이 실제 파일을 가리키는지 확인한다."""
 from __future__ import annotations
 
+import json
 import re
 import sys
 from pathlib import Path
@@ -30,9 +31,11 @@ def main() -> int:
 
     sitemap_errors = []
     sitemap = DIST / "sitemap.xml"
+    cfg = json.loads((BASE / "site.config.json").read_text(encoding="utf-8"))
+    base = cfg.get("base_url", "").rstrip("/")
     if sitemap.exists():
         for loc in re.findall(r"<loc>([^<]+)</loc>", sitemap.read_text(encoding="utf-8")):
-            path = re.sub(r"^https?://[^/]+", "", loc)
+            path = loc[len(base):] if base and loc.startswith(base) else re.sub(r"^https?://[^/]+", "", loc)
             rel = "index.html" if path in ("", "/") else path.lstrip("/")
             if not (DIST / rel).exists():
                 sitemap_errors.append(loc)
