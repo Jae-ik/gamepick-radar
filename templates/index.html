@@ -45,6 +45,11 @@
 
 
 <div class="wrap">
+  <div class="empty-state" id="search-empty" hidden>
+    <strong>검색 결과가 없습니다.</strong>
+    다른 게임 이름이나 플랫폼으로 찾아보세요. 진행 중인 무료 배포가 없을 때도 있습니다.
+  </div>
+
   <section class="section" id="active" data-section>
     <div class="section-head">
       <div>
@@ -69,7 +74,7 @@
     </div>
   </section>
 
-  <section class="section" id="recent">
+  <section class="section" id="recent" data-hide-on-search>
     <div class="section-head">
       <div>
         <h2>최근 종료된 배포</h2>
@@ -80,12 +85,7 @@
     {{RECENT_ARCHIVE}}
   </section>
 
-  <div class="empty-state" id="search-empty" hidden>
-    <strong>검색 결과가 없습니다.</strong>
-    다른 게임 이름이나 플랫폼으로 찾아보세요. 진행 중인 무료 배포가 없을 때도 있습니다.
-  </div>
-
-  <section class="section">
+  <section class="section" data-hide-on-search>
     <div class="section-head">
       <div>
         <h2>이렇게 확인합니다</h2>
@@ -111,7 +111,7 @@
     </div>
   </section>
 
-  <section class="section" id="faq">
+  <section class="section" id="faq" data-hide-on-search>
     <div class="section-head">
       <div>
         <h2>자주 묻는 질문</h2>

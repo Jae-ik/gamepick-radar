@@ -103,6 +103,10 @@
       }
     }
     if (emptyBox) emptyBox.hidden = visible !== 0;
+    var searching = Boolean(state.query) || state.filter !== "all";
+    document.querySelectorAll("[data-hide-on-search]").forEach(function (el) {
+      el.hidden = searching;
+    });
     chips.forEach(function (chip) {
       chip.setAttribute("aria-pressed", chip.getAttribute("data-filter") === state.filter ? "true" : "false");
     });
